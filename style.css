@@ -134,7 +134,8 @@ details summary {
   z-index: 1;
 }
 
-.case-bj {
+.case-bj,
+.tableau-bj td.case-bj {
   font-weight: 700;
   color: #111;
   border-radius: 0.2rem;
