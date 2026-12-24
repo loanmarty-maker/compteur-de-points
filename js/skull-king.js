@@ -66,20 +66,94 @@ function lireBonus(index, listeBonus) {
 }
 
 /**
- * Crée la carte de saisie d'un joueur : mise, plis et bonus.
+ * Renvoie les paris déjà validés pour la manche en cours, ou null s'ils restent à saisir.
+ * @param {object} partie partie en cours
+ * @returns {number[]|null} pari de chaque joueur
+ */
+function parisDeLaManche(partie) {
+  const manche = partie.scores.length + 1;
+  return partie.paris && partie.paris.manche === manche ? partie.paris.valeurs : null;
+}
+
+/**
+ * Change le texte du bouton qui valide le formulaire.
+ * @param {string} texte nouveau texte du bouton
+ */
+function changerTexteValidation(texte) {
+  document.querySelector("#formulaire-manche button[type=submit]").textContent = texte;
+}
+
+/**
+ * Affiche l'étape 1 d'une manche : le pari de chaque joueur.
+ * @param {object} partie partie en cours
+ * @param {HTMLElement} conteneur élément qui reçoit les champs
+ */
+function afficherSaisieParis(partie, conteneur) {
+  const manche = partie.scores.length + 1;
+  conteneur.innerHTML = `<p class="col-12 small text-secondary mb-0">Étape 1 sur 2 : les paris</p>`;
+  partie.noms.forEach((nom, i) => {
+    conteneur.append(creerChampNombre(`pari-${i}`, nom, manche, "col-6 col-md-4 col-lg-3"));
+  });
+  changerTexteValidation("Valider les paris");
+}
+
+/**
+ * Affiche l'étape 2 d'une manche : plis et bonus de chaque joueur, avec son pari.
+ * @param {object} partie partie en cours
+ * @param {HTMLElement} conteneur élément qui reçoit les champs
+ * @param {number[]} paris pari de chaque joueur
+ */
+function afficherSaisiePlis(partie, conteneur, paris) {
+  const manche = partie.scores.length + 1;
+  conteneur.innerHTML = `
+    <div class="col-12 d-flex justify-content-between align-items-center">
+      <span class="small text-secondary">Étape 2 sur 2 : les plis</span>
+      <button type="button" id="modifier-paris" class="btn btn-link btn-sm p-0">Modifier les paris</button>
+    </div>
+    <div class="col-12">
+      <input type="checkbox" class="btn-check" id="kraken" autocomplete="off">
+      <label class="btn btn-outline-info w-100" for="kraken">🐙 Kraken joué : un pli annulé</label>
+    </div>`;
+  if (partie.extension) {
+    conteneur.insertAdjacentHTML("beforeend", `
+      <p class="col-12 small text-secondary mb-0">
+        Davy Jones détruit le Kraken : le pli compte, ne coche pas le Kraken.
+        Le 0/14, le 15 joker et les autres cartes de l'extension ne rapportent pas de bonus.
+      </p>`);
+  }
+  const listeBonus = bonusDeLaPartie(partie);
+  partie.noms.forEach((nom, i) => conteneur.append(creerCarteJoueur(nom, i, manche, paris[i], listeBonus)));
+
+  document.getElementById("modifier-paris").addEventListener("click", () => {
+    const valeurs = paris;
+    partie.paris = null;
+    afficherSaisieParis(partie, conteneur);
+    valeurs.forEach((pari, i) => {
+      document.getElementById(`pari-${i}`).value = pari;
+    });
+  });
+  changerTexteValidation("Valider la manche");
+}
+
+/**
+ * Crée la carte de saisie d'un joueur : son pari, ses plis et ses bonus.
  * @param {string} nom nom du joueur
  * @param {number} index position du joueur
  * @param {number} manche numéro de la manche
+ * @param {number} pari nombre de plis annoncés
  * @param {object[]} listeBonus bonus proposés dans la partie
  * @returns {HTMLDivElement} carte du joueur
  */
-function creerCarteJoueur(nom, index, manche, listeBonus) {
+function creerCarteJoueur(nom, index, manche, pari, listeBonus) {
   const colonne = document.createElement("div");
   colonne.className = "col-12 col-md-6 col-lg-4";
   colonne.innerHTML = `
     <div class="card h-100">
       <div class="card-body">
-        <h4 class="h6 card-title">${echapper(nom)}</h4>
+        <div class="d-flex justify-content-between align-items-baseline">
+          <h4 class="h6 card-title mb-2">${echapper(nom)}</h4>
+          <span class="badge text-bg-secondary">Pari : ${pari}</span>
+        </div>
         <div class="row g-2 mb-2 champs-principaux"></div>
         <details>
           <summary class="small text-secondary">Bonus</summary>
@@ -89,8 +163,7 @@ function creerCarteJoueur(nom, index, manche, listeBonus) {
     </div>`;
 
   colonne.querySelector(".champs-principaux").append(
-    creerChampNombre(`mise-${index}`, "Mise", manche, "col-6"),
-    creerChampNombre(`plis-${index}`, "Plis", manche, "col-6")
+    creerChampNombre(`plis-${index}`, "Plis faits", manche, "col-12")
   );
   colonne.querySelector(".champs-bonus").append(
     ...listeBonus.map(bonus => creerChampNombre(`bonus-${bonus.id}-${index}`, `${bonus.libelle} (${formaterPoints(bonus.points)})`, bonus.max, "col-12"))
@@ -120,30 +193,30 @@ demarrerPageJeu({
   estTerminee: partie => partie.scores.length >= NB_MANCHES,
 
   afficherChamps(partie, conteneur) {
-    const manche = partie.scores.length + 1;
-    conteneur.innerHTML = `
-      <div class="col-12">
-        <input type="checkbox" class="btn-check" id="kraken" autocomplete="off">
-        <label class="btn btn-outline-info w-100" for="kraken">🐙 Kraken joué : un pli annulé</label>
-      </div>`;
-    if (partie.extension) {
-      conteneur.insertAdjacentHTML("beforeend", `
-        <p class="col-12 small text-secondary mb-0">
-          Davy Jones détruit le Kraken : le pli compte, ne coche pas le Kraken.
-          Le 0/14, le 15 joker et les autres cartes de l'extension ne rapportent pas de bonus.
-        </p>`);
+    const paris = parisDeLaManche(partie);
+    if (paris) {
+      afficherSaisiePlis(partie, conteneur, paris);
+    } else {
+      afficherSaisieParis(partie, conteneur);
     }
-    const listeBonus = bonusDeLaPartie(partie);
-    partie.noms.forEach((nom, i) => conteneur.append(creerCarteJoueur(nom, i, manche, listeBonus)));
   },
 
   lireManche(partie) {
     const manche = partie.scores.length + 1;
-    const mises = partie.noms.map((_, i) => lireNombre(`mise-${i}`));
-    const plis = partie.noms.map((_, i) => lireNombre(`plis-${i}`));
+    const mises = parisDeLaManche(partie);
 
-    if ([...mises, ...plis].some(valeur => valeur < 0 || valeur > manche)) {
-      return `Les mises et les plis doivent être entre 0 et ${manche}.`;
+    if (!mises) {
+      const paris = partie.noms.map((_, i) => lireNombre(`pari-${i}`));
+      if (paris.some(valeur => valeur < 0 || valeur > manche)) {
+        return `Les paris doivent être entre 0 et ${manche}.`;
+      }
+      partie.paris = { manche, valeurs: paris };
+      return null;
+    }
+
+    const plis = partie.noms.map((_, i) => lireNombre(`plis-${i}`));
+    if (plis.some(valeur => valeur < 0 || valeur > manche)) {
+      return `Les plis doivent être entre 0 et ${manche}.`;
     }
     const totalPlis = somme(plis);
     const plisAttendus = document.getElementById("kraken").checked ? manche - 1 : manche;

@@ -257,7 +257,8 @@ function messageVictoire(gagnants) {
  * @param {function(object): string} jeu.titre titre de la manche en cours
  * @param {function(object): boolean} jeu.estTerminee indique si la partie est finie
  * @param {function(object, HTMLElement): void} jeu.afficherChamps affiche les champs de saisie d'une manche
- * @param {function(object): (number[]|string)} jeu.lireManche renvoie les scores de la manche, ou un message d'erreur
+ * @param {function(object): (number[]|string|null)} jeu.lireManche renvoie les scores de la manche, un message d'erreur,
+ * ou null si la saisie passe à une étape suivante de la même manche
  * @param {function(object): string} [jeu.messageFin] message de fin de partie, à la place du message de victoire par défaut
  */
 function demarrerPageJeu(jeu) {
@@ -309,6 +310,11 @@ function demarrerPageJeu(jeu) {
     const resultat = jeu.lireManche(partie);
     if (typeof resultat === "string") {
       element("erreur-manche").textContent = resultat;
+      return;
+    }
+    if (resultat === null) {
+      sauvegarder(clePartie, partie);
+      afficherPartie();
       return;
     }
     partie.scores.push(resultat);
