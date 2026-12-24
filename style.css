@@ -160,3 +160,66 @@ details summary {
 .action-S {
   background-color: #5dade2 !important;
 }
+
+.emplacement {
+  flex: 0 0 auto;
+  width: 2.6rem;
+  height: 3.6rem;
+  border: 2px dashed #6c757d;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: #adb5bd;
+  font-weight: 700;
+}
+
+.emplacement.rempli {
+  border: 2px solid #fff;
+  background-color: #fff;
+  color: #111;
+}
+
+.emplacement.rempli.rouge {
+  color: #c0392b;
+}
+
+.emplacement.actif {
+  outline: 3px solid #0d6efd;
+  outline-offset: 2px;
+}
+
+.carte.petite {
+  width: 2rem;
+  height: 2.8rem;
+  font-size: 0.8rem;
+}
+
+.grille-fixe {
+  position: sticky;
+  bottom: 0;
+  padding: 0.5rem 0;
+  background-color: var(--bs-body-bg);
+}
+
+.grille-cartes {
+  display: grid;
+  grid-template-columns: repeat(13, 1fr);
+  gap: 3px;
+}
+
+.grille-cartes button {
+  padding: 0.4rem 0;
+  border: none;
+  border-radius: 0.25rem;
+  background-color: #fff;
+  color: #111;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.grille-cartes button.rouge {
+  color: #c0392b;
+}
+
+.grille-cartes button:disabled {
+  opacity: 0.15;
+}
