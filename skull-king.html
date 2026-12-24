@@ -27,6 +27,15 @@
         <h2 class="h5 mb-3">Joueurs (2 à 8)</h2>
         <div id="liste-joueurs"></div>
         <p class="small text-secondary mt-3 mb-0">10 manches · une carte de plus à chaque manche.</p>
+
+        <p class="form-label mt-3 mb-2">Variante</p>
+        <div class="btn-group w-100" role="group" aria-label="Variante">
+          <input type="radio" class="btn-check" name="variante" id="variante-base" autocomplete="off" checked>
+          <label class="btn btn-outline-light" for="variante-base">Jeu de base</label>
+          <input type="radio" class="btn-check" name="variante" id="variante-extension" autocomplete="off">
+          <label class="btn btn-outline-light" for="variante-extension">Avec l'extension</label>
+        </div>
+        <p class="small text-secondary mt-2 mb-0">L'extension ajoute les bonus des 7 et 8, du Second et de Davy Jones, et Mary Thorne compte comme un pirate.</p>
         <button type="button" id="commencer" class="btn btn-primary w-100 mt-4">Commencer la partie</button>
       </div>
     </section>

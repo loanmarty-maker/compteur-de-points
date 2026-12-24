@@ -4,9 +4,38 @@ const BONUS = [
   { id: "quatorze", libelle: "14 jaune, violet, vert", points: 10, max: 3 },
   { id: "quatorze-noir", libelle: "14 noir", points: 20, max: 1 },
   { id: "sirene", libelle: "Sirène prise par pirate", points: 20, max: 2 },
-  { id: "pirate", libelle: "Pirate pris par Skull King", points: 30, max: 6 },
+  { id: "pirate", libelle: "Pirate pris par Skull King", points: 30, max: 6, maxExtension: 7 },
   { id: "skull-king", libelle: "Skull King pris par sirène", points: 40, max: 1 }
 ];
+
+const BONUS_EXTENSION = [
+  { id: "huit", libelle: "8 de couleur remporté", points: 5, max: 4 },
+  { id: "sept", libelle: "7 de couleur remporté", points: -5, max: 4 },
+  { id: "second", libelle: "Second pris par Skull King ou sirène", points: 30, max: 1 },
+  { id: "davy-jones", libelle: "Léviathan détruit par Davy Jones", points: 20, max: 3 }
+];
+
+/**
+ * Renvoie la liste des bonus à proposer selon la variante de la partie.
+ * @param {object} partie partie en cours
+ * @returns {object[]} bonus disponibles
+ */
+function bonusDeLaPartie(partie) {
+  if (!partie.extension) {
+    return BONUS;
+  }
+  const bonusDeBase = BONUS.map(bonus => ({ ...bonus, max: bonus.maxExtension ?? bonus.max }));
+  return [...bonusDeBase, ...BONUS_EXTENSION];
+}
+
+/**
+ * Formate la valeur d'un bonus avec son signe.
+ * @param {number} points valeur du bonus
+ * @returns {string} valeur signée, par exemple « +5 » ou « −5 »
+ */
+function formaterPoints(points) {
+  return points < 0 ? `−${Math.abs(points)}` : `+${points}`;
+}
 
 /**
  * Calcule le score d'un joueur pour une manche.
@@ -29,10 +58,11 @@ function scoreSkullKing(mise, plis, manche, bonus) {
 /**
  * Calcule le total des bonus saisis pour un joueur.
  * @param {number} index position du joueur
+ * @param {object[]} listeBonus bonus proposés dans la partie
  * @returns {number} total des bonus
  */
-function lireBonus(index) {
-  return somme(BONUS.map(bonus => bonus.points * lireNombre(`bonus-${bonus.id}-${index}`)));
+function lireBonus(index, listeBonus) {
+  return somme(listeBonus.map(bonus => bonus.points * lireNombre(`bonus-${bonus.id}-${index}`)));
 }
 
 /**
@@ -40,9 +70,10 @@ function lireBonus(index) {
  * @param {string} nom nom du joueur
  * @param {number} index position du joueur
  * @param {number} manche numéro de la manche
+ * @param {object[]} listeBonus bonus proposés dans la partie
  * @returns {HTMLDivElement} carte du joueur
  */
-function creerCarteJoueur(nom, index, manche) {
+function creerCarteJoueur(nom, index, manche, listeBonus) {
   const colonne = document.createElement("div");
   colonne.className = "col-12 col-md-6 col-lg-4";
   colonne.innerHTML = `
@@ -62,7 +93,7 @@ function creerCarteJoueur(nom, index, manche) {
     creerChampNombre(`plis-${index}`, "Plis", manche, "col-6")
   );
   colonne.querySelector(".champs-bonus").append(
-    ...BONUS.map(bonus => creerChampNombre(`bonus-${bonus.id}-${index}`, `${bonus.libelle} (+${bonus.points})`, bonus.max, "col-12"))
+    ...listeBonus.map(bonus => creerChampNombre(`bonus-${bonus.id}-${index}`, `${bonus.libelle} (${formaterPoints(bonus.points)})`, bonus.max, "col-12"))
   );
   return colonne;
 }
@@ -74,11 +105,16 @@ demarrerPageJeu({
   plusPetitGagne: false,
   libelle: i => `Joueur ${i + 1}`,
 
-  creerPartie: noms => ({ noms, scores: [] }),
+  creerPartie: noms => ({
+    noms,
+    extension: document.getElementById("variante-extension").checked,
+    scores: []
+  }),
 
   titre(partie) {
     const manche = partie.scores.length + 1;
-    return `Manche ${manche} / ${NB_MANCHES} · ${manche} carte${manche > 1 ? "s" : ""}`;
+    const variante = partie.extension ? " · extension" : "";
+    return `Manche ${manche} / ${NB_MANCHES} · ${manche} carte${manche > 1 ? "s" : ""}${variante}`;
   },
 
   estTerminee: partie => partie.scores.length >= NB_MANCHES,
@@ -90,7 +126,15 @@ demarrerPageJeu({
         <input type="checkbox" class="btn-check" id="kraken" autocomplete="off">
         <label class="btn btn-outline-info w-100" for="kraken">🐙 Kraken joué : un pli annulé</label>
       </div>`;
-    partie.noms.forEach((nom, i) => conteneur.append(creerCarteJoueur(nom, i, manche)));
+    if (partie.extension) {
+      conteneur.insertAdjacentHTML("beforeend", `
+        <p class="col-12 small text-secondary mb-0">
+          Davy Jones détruit le Kraken : le pli compte, ne coche pas le Kraken.
+          Le 0/14, le 15 joker et les autres cartes de l'extension ne rapportent pas de bonus.
+        </p>`);
+    }
+    const listeBonus = bonusDeLaPartie(partie);
+    partie.noms.forEach((nom, i) => conteneur.append(creerCarteJoueur(nom, i, manche, listeBonus)));
   },
 
   lireManche(partie) {
@@ -106,6 +150,7 @@ demarrerPageJeu({
     if (totalPlis !== plisAttendus && !confirm(`Il y a ${totalPlis} plis au lieu de ${plisAttendus}. Valider quand même ?`)) {
       return "";
     }
-    return partie.noms.map((_, i) => scoreSkullKing(mises[i], plis[i], manche, lireBonus(i)));
+    const listeBonus = bonusDeLaPartie(partie);
+    return partie.noms.map((_, i) => scoreSkullKing(mises[i], plis[i], manche, lireBonus(i, listeBonus)));
   }
 });
