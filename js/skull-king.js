@@ -2,18 +2,15 @@ const NB_MANCHES = 10;
 
 const BONUS = [
   { id: "quatorze", libelle: "14 jaune, violet, vert", points: 10, max: 3 },
-  { id: "quatorze-noir", libelle: "14 noir", points: 20, max: 1 },
-  { id: "sirene", libelle: "Sirène prise par pirate", points: 20, max: 2 },
-  { id: "pirate", libelle: "Pirate pris par Skull King", points: 30, max: 6, maxExtension: 7 },
-  { id: "skull-king", libelle: "Skull King pris par sirène", points: 40, max: 1 }
+  { id: "quatorze-noir", libelle: "14 noir", points: 20, max: 1 }
 ];
 
 const BONUS_EXTENSION = [
   { id: "huit", libelle: "8 de couleur remporté", points: 5, max: 4 },
-  { id: "sept", libelle: "7 de couleur remporté", points: -5, max: 4 },
-  { id: "second", libelle: "Second pris par Skull King ou sirène", points: 30, max: 1 },
-  { id: "davy-jones", libelle: "Léviathan détruit par Davy Jones", points: 20, max: 3 }
+  { id: "sept", libelle: "7 de couleur remporté", points: -5, max: 4 }
 ];
+
+const BONUS_LIBRE = { id: "libre", libelle: "Autres bonus, comptés par vous", points: 1, max: 999, libre: true };
 
 /**
  * Renvoie la liste des bonus à proposer selon la variante de la partie.
@@ -21,11 +18,26 @@ const BONUS_EXTENSION = [
  * @returns {object[]} bonus disponibles
  */
 function bonusDeLaPartie(partie) {
-  if (!partie.extension) {
-    return BONUS;
+  return partie.extension
+    ? [...BONUS, ...BONUS_EXTENSION, BONUS_LIBRE]
+    : [...BONUS, BONUS_LIBRE];
+}
+
+/**
+ * Crée le champ de saisie d'un bonus. Le bonus libre accepte aussi les valeurs négatives.
+ * @param {object} bonus bonus à saisir
+ * @param {number} index position du joueur
+ * @returns {HTMLDivElement} bloc du champ
+ */
+function creerChampBonus(bonus, index) {
+  const libelle = bonus.libre ? bonus.libelle : `${bonus.libelle} (${formaterPoints(bonus.points)})`;
+  const bloc = creerChampNombre(`bonus-${bonus.id}-${index}`, libelle, bonus.max, "col-12");
+  if (bonus.libre) {
+    const champ = bloc.querySelector("input");
+    champ.min = -bonus.max;
+    champ.inputMode = "text";
   }
-  const bonusDeBase = BONUS.map(bonus => ({ ...bonus, max: bonus.maxExtension ?? bonus.max }));
-  return [...bonusDeBase, ...BONUS_EXTENSION];
+  return bloc;
 }
 
 /**
@@ -156,7 +168,7 @@ function creerCarteJoueur(nom, index, manche, pari, listeBonus) {
         </div>
         <div class="row g-2 mb-2 champs-principaux"></div>
         <details>
-          <summary class="small text-secondary">Bonus</summary>
+          <summary class="small text-secondary">Bonus (comptés seulement si plis = pari)</summary>
           <div class="row g-2 mt-1 champs-bonus"></div>
         </details>
       </div>
@@ -166,7 +178,7 @@ function creerCarteJoueur(nom, index, manche, pari, listeBonus) {
     creerChampNombre(`plis-${index}`, "Plis faits", manche, "col-12")
   );
   colonne.querySelector(".champs-bonus").append(
-    ...listeBonus.map(bonus => creerChampNombre(`bonus-${bonus.id}-${index}`, `${bonus.libelle} (${formaterPoints(bonus.points)})`, bonus.max, "col-12"))
+    ...listeBonus.map(bonus => creerChampBonus(bonus, index))
   );
   return colonne;
 }
