@@ -223,3 +223,11 @@ details summary {
 .grille-cartes button:disabled {
   opacity: 0.15;
 }
+
+.carte-jeu[href="mito.html"] {
+  background: linear-gradient(135deg, #b9770e, #6e2c00);
+}
+
+.page-mito .barre-jeu {
+  border-bottom: 3px solid #b9770e;
+}
