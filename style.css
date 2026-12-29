@@ -231,3 +231,11 @@ details summary {
 .page-mito .barre-jeu {
   border-bottom: 3px solid #b9770e;
 }
+
+.carte-jeu[href="president.html"] {
+  background: linear-gradient(135deg, #b7950b, #7d3c98);
+}
+
+.page-president .barre-jeu {
+  border-bottom: 3px solid #b7950b;
+}
