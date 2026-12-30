@@ -21,6 +21,21 @@ function afficherSommeManche(partie) {
   texte.classList.toggle("text-warning", total !== POINTS_PAR_MANCHE);
 }
 
+const SCORE_ALEATOIRE_MIN = 500;
+const SCORE_ALEATOIRE_MAX = 1000;
+
+/**
+ * Tire un score de fin au hasard entre SCORE_ALEATOIRE_MIN et SCORE_ALEATOIRE_MAX inclus.
+ * @returns {number} score tiré
+ */
+function tirerScoreAleatoire() {
+  return SCORE_ALEATOIRE_MIN + Math.floor(Math.random() * (SCORE_ALEATOIRE_MAX - SCORE_ALEATOIRE_MIN + 1));
+}
+
+document.getElementById("score-aleatoire").addEventListener("click", () => {
+  document.getElementById("score-limite").value = tirerScoreAleatoire();
+});
+
 demarrerPageJeu({
   cle: "papayoo",
   min: 3,
